@@ -1,0 +1,716 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>WorkTrack — Task Assignment Portal</title>
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #f5f4f0; --surface: #ffffff; --surface2: #f0efe9;
+    --border: #e2e0d8; --border2: #cccab8;
+    --text: #1a1916; --text2: #6b6a62; --text3: #9b9a91;
+    --accent: #1a4f8a; --accent-text: #0f3360;
+    --green: #2d6a4f; --green-light: #e8f5ee;
+    --amber: #8a4f00; --amber-light: #fdf3e3;
+    --red: #8a1f1f; --red-light: #fdeaea;
+    --blue: #1a4f8a; --blue-light: #e8f0fb;
+    --radius: 10px; --radius-lg: 14px;
+    --shadow: 0 1px 3px rgba(0,0,0,0.08);
+    --shadow-md: 0 4px 16px rgba(0,0,0,0.10);
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: 'DM Sans', sans-serif; background: var(--bg); color: var(--text); min-height: 100vh; font-size: 14px; line-height: 1.6; }
+
+  .topbar { background: var(--surface); border-bottom: 1px solid var(--border); padding: 0 1.5rem; display: flex; align-items: center; justify-content: space-between; height: 56px; position: sticky; top: 0; z-index: 100; gap: 12px; }
+  .logo { display: flex; align-items: center; gap: 10px; font-weight: 600; font-size: 16px; white-space: nowrap; }
+  .logo-mark { width: 32px; height: 32px; background: var(--accent); border-radius: 8px; display: flex; align-items: center; justify-content: center; color: #fff; font-size: 16px; flex-shrink: 0; }
+  .conn-status { display: flex; align-items: center; gap: 6px; font-size: 12px; color: var(--text3); white-space: nowrap; flex-shrink: 0; }
+  .conn-dot { width: 8px; height: 8px; border-radius: 50%; background: #ccc; display: inline-block; }
+  .conn-dot.live { background: #27ae60; animation: pulse 2s infinite; }
+  .conn-dot.error { background: #e74c3c; }
+  .sync-time { font-size: 11px; color: var(--text3); white-space: nowrap; }
+  @keyframes pulse { 0%,100%{opacity:1} 50%{opacity:.4} }
+
+  .tab-nav { background: var(--surface); border-bottom: 1px solid var(--border); padding: 0 1.5rem; display: flex; gap: 2px; overflow-x: auto; scrollbar-width: none; }
+  .tab-nav::-webkit-scrollbar { display: none; }
+  .tab-nav-btn { padding: 0 18px; height: 44px; border: none; background: transparent; cursor: pointer; font-family: 'DM Sans', sans-serif; font-size: 13px; font-weight: 500; color: var(--text2); border-bottom: 2px solid transparent; transition: all .15s; white-space: nowrap; display: flex; align-items: center; gap: 7px; flex-shrink: 0; }
+  .tab-nav-btn:hover { color: var(--text); background: var(--surface2); }
+  .tab-nav-btn.active { color: var(--accent); border-bottom-color: var(--accent); font-weight: 600; }
+  .tab-avatar { width: 22px; height: 22px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 9px; font-weight: 700; background: var(--surface2); color: var(--text2); border: 1px solid var(--border); transition: all .15s; }
+  .tab-nav-btn.active .tab-avatar { background: var(--accent); color: #fff; border-color: var(--accent); }
+  .task-count-pill { background: var(--surface2); color: var(--text3); font-size: 10px; font-weight: 600; padding: 1px 6px; border-radius: 10px; min-width: 18px; text-align: center; border: 1px solid var(--border); }
+  .tab-nav-btn.active .task-count-pill { background: var(--blue-light); color: var(--blue); border-color: #b8cfe8; }
+  .lock-icon { font-size: 11px; opacity: .5; }
+
+  .main { max-width: 880px; margin: 0 auto; padding: 1.5rem 1rem 3rem; }
+  .panel { display: none; } .panel.active { display: block; }
+
+  .stats-grid { display: grid; grid-template-columns: repeat(4,1fr); gap: 10px; margin-bottom: 1.25rem; }
+  .stat-card { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 14px 16px; text-align: center; }
+  .stat-num { font-size: 26px; font-weight: 600; }
+  .stat-lbl { font-size: 11px; color: var(--text3); margin-top: 2px; text-transform: uppercase; letter-spacing: .05em; }
+
+  .section-card { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius-lg); padding: 1.25rem; margin-bottom: 1.25rem; }
+  .section-head { font-size: 13px; font-weight: 600; color: var(--text2); text-transform: uppercase; letter-spacing: .06em; margin-bottom: 14px; }
+  .form-row { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-bottom: 12px; }
+  .form-row.three { grid-template-columns: 1fr 1fr 1fr; }
+  .form-group { display: flex; flex-direction: column; gap: 5px; }
+  label { font-size: 12px; font-weight: 500; color: var(--text2); }
+  input, select, textarea { font-family: 'DM Sans', sans-serif; font-size: 13px; padding: 8px 10px; border: 1px solid var(--border); border-radius: var(--radius); background: var(--bg); color: var(--text); transition: border-color .15s; width: 100%; }
+  input:focus, select:focus, textarea:focus { outline: none; border-color: var(--accent); background: var(--surface); }
+  textarea { resize: vertical; min-height: 72px; }
+
+  .btn { font-family: 'DM Sans', sans-serif; font-size: 13px; font-weight: 500; padding: 8px 16px; border-radius: var(--radius); border: 1px solid var(--border); cursor: pointer; display: inline-flex; align-items: center; gap: 6px; transition: all .15s; background: var(--surface); color: var(--text); }
+  .btn:hover { background: var(--surface2); }
+  .btn:active { transform: scale(.98); }
+  .btn:disabled { opacity: .5; cursor: not-allowed; transform: none; }
+  .btn-primary { background: var(--accent); color: #fff; border-color: var(--accent); }
+  .btn-primary:hover { background: var(--accent-text); }
+  .btn-sm { padding: 5px 11px; font-size: 12px; }
+  .btn-danger { color: var(--red); border-color: #f0c0c0; }
+  .btn-danger:hover { background: var(--red-light); }
+
+  .filter-bar { display: flex; gap: 8px; margin-bottom: 1rem; flex-wrap: wrap; align-items: center; }
+  .filter-bar select, .filter-bar input { font-size: 12px; padding: 6px 10px; width: auto; background: var(--surface); }
+  .filter-bar input { min-width: 180px; }
+  .record-count { font-size: 12px; color: var(--text3); margin-left: auto; }
+
+  .task-list { display: flex; flex-direction: column; gap: 8px; }
+  .task-card { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius-lg); padding: 1rem 1.25rem; transition: box-shadow .15s; }
+  .task-card:hover { box-shadow: var(--shadow-md); }
+  .task-card.priority-high   { border-left: 3px solid #c0392b; }
+  .task-card.priority-medium { border-left: 3px solid #e67e22; }
+  .task-card.priority-low    { border-left: 3px solid #27ae60; }
+  .task-card.syncing { opacity: .7; }
+
+  .task-top { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; margin-bottom: 8px; }
+  .task-title-text { font-size: 15px; font-weight: 600; }
+  .badges { display: flex; gap: 5px; flex-wrap: wrap; flex-shrink: 0; }
+  .badge { font-size: 11px; font-weight: 500; padding: 3px 9px; border-radius: 20px; display: inline-block; white-space: nowrap; }
+  .b-pending { background: var(--amber-light); color: var(--amber); }
+  .b-inprog  { background: var(--blue-light);  color: var(--blue); }
+  .b-done    { background: var(--green-light); color: var(--green); }
+  .b-blocked { background: var(--red-light);   color: var(--red); }
+  .b-high    { background: #fdeaea; color: #8a1f1f; }
+  .b-medium  { background: #fdf3e3; color: #8a4f00; }
+  .b-low     { background: #e8f5ee; color: #2d6a4f; }
+  .b-syncing { background: #f0efe9; color: #9b9a91; }
+
+  .task-meta { display: flex; gap: 12px; align-items: center; margin-bottom: 8px; flex-wrap: wrap; }
+  .meta-chip { display: flex; align-items: center; gap: 5px; font-size: 12px; color: var(--text2); }
+  .avatar { width: 24px; height: 24px; border-radius: 50%; background: var(--accent); color: #fff; font-size: 10px; font-weight: 600; display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0; }
+  .task-desc { font-size: 13px; color: var(--text2); margin-bottom: 10px; line-height: 1.55; }
+  .remark-box { background: var(--surface2); border-left: 2px solid var(--border2); border-radius: 0 var(--radius) var(--radius) 0; padding: 8px 12px; margin-bottom: 10px; font-size: 12.5px; color: var(--text2); }
+  .remark-label { font-size: 11px; font-weight: 600; color: var(--text3); margin-bottom: 3px; text-transform: uppercase; letter-spacing: .05em; }
+  .task-bottom { display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap; }
+  .update-form { margin-top: 10px; padding-top: 10px; border-top: 1px solid var(--border); }
+  .update-row { display: flex; gap: 8px; align-items: flex-end; flex-wrap: wrap; }
+  .update-row .form-group { margin: 0; flex: 1; min-width: 130px; }
+
+  .staff-welcome { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius-lg); padding: 1.25rem 1.5rem; margin-bottom: 1.25rem; display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 12px; }
+  .staff-welcome-left { display: flex; align-items: center; gap: 14px; }
+  .staff-big-avatar { width: 44px; height: 44px; border-radius: 50%; color: #fff; font-size: 16px; font-weight: 700; display: flex; align-items: center; justify-content: center; flex-shrink: 0; }
+  .staff-welcome-name { font-size: 16px; font-weight: 600; }
+  .staff-welcome-sub { font-size: 12px; color: var(--text3); }
+  .staff-stats { display: flex; gap: 16px; }
+  .staff-stat { text-align: center; }
+  .staff-stat-num { font-size: 20px; font-weight: 600; }
+  .staff-stat-lbl { font-size: 11px; color: var(--text3); text-transform: uppercase; letter-spacing: .04em; }
+
+  /* ── PIN OVERLAY ── */
+  .pin-overlay {
+    position: fixed; inset: 0;
+    background: rgba(26,25,22,0.55);
+    z-index: 300;
+    display: flex; align-items: center; justify-content: center;
+    padding: 1rem;
+    backdrop-filter: blur(3px);
+  }
+  .pin-box {
+    background: var(--surface);
+    border-radius: var(--radius-lg);
+    padding: 2rem 2rem 1.75rem;
+    width: 100%; max-width: 340px;
+    box-shadow: var(--shadow-md);
+    text-align: center;
+  }
+  .pin-avatar-wrap { margin-bottom: 14px; }
+  .pin-big-avatar { width: 56px; height: 56px; border-radius: 50%; color: #fff; font-size: 20px; font-weight: 700; display: inline-flex; align-items: center; justify-content: center; }
+  .pin-title { font-size: 17px; font-weight: 600; margin-bottom: 4px; }
+  .pin-sub { font-size: 13px; color: var(--text3); margin-bottom: 1.5rem; }
+
+  /* PIN dots display */
+  .pin-dots { display: flex; justify-content: center; gap: 12px; margin-bottom: 1.5rem; }
+  .pin-dot { width: 14px; height: 14px; border-radius: 50%; border: 2px solid var(--border2); background: transparent; transition: all .15s; }
+  .pin-dot.filled { background: var(--accent); border-color: var(--accent); }
+  .pin-dot.error  { background: var(--red);    border-color: var(--red); animation: shake .3s; }
+
+  @keyframes shake {
+    0%,100%{transform:translateX(0)}
+    25%{transform:translateX(-5px)}
+    75%{transform:translateX(5px)}
+  }
+
+  /* PIN keypad */
+  .pin-keypad { display: grid; grid-template-columns: repeat(3,1fr); gap: 10px; margin-bottom: 1rem; }
+  .pin-key {
+    height: 54px; border-radius: var(--radius); border: 1px solid var(--border);
+    background: var(--bg); cursor: pointer; font-family: 'DM Sans', sans-serif;
+    font-size: 18px; font-weight: 500; color: var(--text);
+    transition: all .12s; display: flex; align-items: center; justify-content: center;
+  }
+  .pin-key:hover { background: var(--surface2); border-color: var(--border2); }
+  .pin-key:active { transform: scale(.94); background: var(--surface2); }
+  .pin-key.del { font-size: 20px; color: var(--text2); }
+  .pin-key.zero { grid-column: 2; }
+
+  .pin-error-msg { font-size: 12px; color: var(--red); height: 18px; margin-bottom: 4px; }
+  .pin-cancel { font-size: 12px; color: var(--text3); background: none; border: none; cursor: pointer; padding: 6px; font-family: 'DM Sans', sans-serif; }
+  .pin-cancel:hover { color: var(--text2); }
+
+  .empty-state { text-align: center; padding: 3rem 1rem; color: var(--text3); }
+  .empty-icon { font-size: 48px; margin-bottom: 10px; }
+
+  #toast { position: fixed; bottom: 24px; right: 24px; background: #1a1916; color: #fff; padding: 10px 18px; border-radius: var(--radius); font-size: 13px; font-weight: 500; opacity: 0; transform: translateY(10px); transition: all .25s; z-index: 9999; pointer-events: none; max-width: 320px; }
+  #toast.show { opacity: 1; transform: translateY(0); }
+
+  .loading-overlay { position: fixed; inset: 0; background: rgba(245,244,240,.9); display: flex; flex-direction: column; align-items: center; justify-content: center; z-index: 500; gap: 12px; font-size: 14px; color: var(--text2); }
+  .spinner { width: 32px; height: 32px; border: 3px solid var(--border); border-top-color: var(--accent); border-radius: 50%; animation: spin .7s linear infinite; }
+  @keyframes spin { to { transform: rotate(360deg); } }
+
+  .overdue-chip { color: var(--red); font-weight: 500; }
+
+  @media (max-width: 640px) {
+    .stats-grid { grid-template-columns: repeat(2,1fr); }
+    .form-row, .form-row.three { grid-template-columns: 1fr; }
+    .topbar { padding: 0 1rem; }
+    .tab-nav { padding: 0 .5rem; }
+    .tab-nav-btn { padding: 0 12px; font-size: 12px; }
+    .staff-stats { display: none; }
+  }
+</style>
+</head>
+<body>
+
+<!-- Loading -->
+<div class="loading-overlay" id="loadingOverlay">
+  <div class="spinner"></div>
+  <span>Loading WorkTrack…</span>
+</div>
+
+<!-- PIN Overlay -->
+<div class="pin-overlay" id="pinOverlay" style="display:none">
+  <div class="pin-box">
+    <div class="pin-avatar-wrap"><div class="pin-big-avatar" id="pinAvatar"></div></div>
+    <div class="pin-title" id="pinTitle"></div>
+    <div class="pin-sub">Enter your 4-digit PIN</div>
+    <div class="pin-dots" id="pinDots">
+      <div class="pin-dot" id="pd0"></div>
+      <div class="pin-dot" id="pd1"></div>
+      <div class="pin-dot" id="pd2"></div>
+      <div class="pin-dot" id="pd3"></div>
+    </div>
+    <div class="pin-keypad">
+      <button class="pin-key" onclick="pinKey('1')">1</button>
+      <button class="pin-key" onclick="pinKey('2')">2</button>
+      <button class="pin-key" onclick="pinKey('3')">3</button>
+      <button class="pin-key" onclick="pinKey('4')">4</button>
+      <button class="pin-key" onclick="pinKey('5')">5</button>
+      <button class="pin-key" onclick="pinKey('6')">6</button>
+      <button class="pin-key" onclick="pinKey('7')">7</button>
+      <button class="pin-key" onclick="pinKey('8')">8</button>
+      <button class="pin-key" onclick="pinKey('9')">9</button>
+      <button class="pin-key del" onclick="pinDel()">⌫</button>
+      <button class="pin-key zero" onclick="pinKey('0')">0</button>
+      <div></div>
+    </div>
+    <div class="pin-error-msg" id="pinError"></div>
+    <button class="pin-cancel" onclick="pinCancel()">Cancel</button>
+  </div>
+</div>
+
+<!-- Top Bar -->
+<div class="topbar">
+  <div class="logo">
+    <div class="logo-mark">📋</div>
+    WorkTrack
+  </div>
+  <div style="display:flex;align-items:center;gap:10px">
+    <span class="sync-time" id="lastSync"></span>
+    <div class="conn-status">
+      <span class="conn-dot" id="connDot"></span>
+      <span id="connText">Loading…</span>
+    </div>
+  </div>
+</div>
+
+<!-- Tab Nav -->
+<div class="tab-nav">
+  <button class="tab-nav-btn" id="tab-manager" onclick="requestTab('manager')">👔 Manager <span class="lock-icon">🔒</span></button>
+  <button class="tab-nav-btn" id="tab-Agnes" onclick="requestTab('Agnes')">
+    <div class="tab-avatar">AG</div> Agnes
+    <span class="task-count-pill" id="count-Agnes">0</span>
+    <span class="lock-icon">🔒</span>
+  </button>
+  <button class="tab-nav-btn" id="tab-Priya" onclick="requestTab('Priya')">
+    <div class="tab-avatar">PR</div> Priya
+    <span class="task-count-pill" id="count-Priya">0</span>
+    <span class="lock-icon">🔒</span>
+  </button>
+  <button class="tab-nav-btn" id="tab-Sowmiya" onclick="requestTab('Sowmiya')">
+    <div class="tab-avatar">SO</div> Sowmiya
+    <span class="task-count-pill" id="count-Sowmiya">0</span>
+    <span class="lock-icon">🔒</span>
+  </button>
+  <button class="tab-nav-btn" id="tab-Nazaren" onclick="requestTab('Nazaren')">
+    <div class="tab-avatar">NA</div> Nazaren
+    <span class="task-count-pill" id="count-Nazaren">0</span>
+    <span class="lock-icon">🔒</span>
+  </button>
+</div>
+
+<div class="main">
+
+  <!-- WELCOME SCREEN (shown on load, before any PIN) -->
+  <div class="panel active" id="panel-welcome">
+    <div style="display:flex;align-items:center;justify-content:center;min-height:55vh">
+      <div style="text-align:center;padding:2rem">
+        <div style="font-size:56px;margin-bottom:16px">📋</div>
+        <div style="font-size:18px;font-weight:600;color:var(--text2);margin-bottom:8px">Welcome to WorkTrack</div>
+        <div style="font-size:14px;color:var(--text3)">Click your name tab above and enter your PIN to continue.</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- MANAGER PANEL -->
+  <div class="panel" id="panel-manager">
+    <div class="stats-grid">
+      <div class="stat-card"><div class="stat-num" id="st-total">0</div><div class="stat-lbl">Total</div></div>
+      <div class="stat-card"><div class="stat-num" style="color:var(--amber)" id="st-pending">0</div><div class="stat-lbl">Pending</div></div>
+      <div class="stat-card"><div class="stat-num" style="color:var(--blue)" id="st-inprog">0</div><div class="stat-lbl">In Progress</div></div>
+      <div class="stat-card"><div class="stat-num" style="color:var(--green)" id="st-done">0</div><div class="stat-lbl">Done</div></div>
+    </div>
+    <div class="section-card">
+      <div class="section-head">＋ Assign New Work</div>
+      <div class="form-row">
+        <div class="form-group"><label>Task title *</label><input id="m-title" placeholder="e.g. Prepare monthly report"></div>
+        <div class="form-group"><label>Assign to *</label>
+          <select id="m-staff">
+            <option value="">— Select staff —</option>
+            <option>Agnes</option><option>Priya</option><option>Sowmiya</option><option>Nazaren</option>
+          </select>
+        </div>
+      </div>
+      <div class="form-row three">
+        <div class="form-group"><label>Priority</label>
+          <select id="m-priority"><option>High</option><option selected>Medium</option><option>Low</option></select>
+        </div>
+        <div class="form-group"><label>Due date</label><input type="date" id="m-due"></div>
+        <div class="form-group"><label>Category</label><input id="m-cat" placeholder="e.g. HR, Finance…"></div>
+      </div>
+      <div class="form-group" style="margin-bottom:14px">
+        <label>Description / Instructions</label>
+        <textarea id="m-desc" placeholder="Describe the work in detail…"></textarea>
+      </div>
+      <button class="btn btn-primary" id="assignBtn" onclick="addTask()">📤 Assign Work</button>
+    </div>
+    <div class="filter-bar">
+      <select id="f-status" onchange="renderManager()">
+        <option value="">All statuses</option>
+        <option>Pending</option><option>In Progress</option><option>Done</option><option>Blocked</option>
+      </select>
+      <select id="f-staff" onchange="renderManager()">
+        <option value="">All staff</option>
+        <option>Agnes</option><option>Priya</option><option>Sowmiya</option><option>Nazaren</option>
+      </select>
+      <select id="f-priority" onchange="renderManager()">
+        <option value="">All priorities</option>
+        <option>High</option><option>Medium</option><option>Low</option>
+      </select>
+      <select id="f-sort" onchange="renderManager()">
+        <option value="newest">Newest first</option>
+        <option value="due">Due date</option>
+        <option value="priority">Priority</option>
+      </select>
+      <input id="f-search" placeholder="Search title…" oninput="renderManager()">
+      <span class="record-count" id="recordCount"></span>
+    </div>
+    <div class="task-list" id="managerList"></div>
+  </div>
+
+  <!-- STAFF PANELS -->
+  <div class="panel" id="panel-Agnes">   <div id="staffwelcome-Agnes"></div>  <div class="task-list" id="staffList-Agnes"></div>  </div>
+  <div class="panel" id="panel-Priya">   <div id="staffwelcome-Priya"></div>  <div class="task-list" id="staffList-Priya"></div>  </div>
+  <div class="panel" id="panel-Sowmiya"> <div id="staffwelcome-Sowmiya"></div><div class="task-list" id="staffList-Sowmiya"></div></div>
+  <div class="panel" id="panel-Nazaren"> <div id="staffwelcome-Nazaren"></div><div class="task-list" id="staffList-Nazaren"></div></div>
+
+</div>
+<div id="toast"></div>
+
+<script>
+// ── CONFIG ──
+const API   = 'https://sheetdb.io/api/v1/sagrm5arttjbb';
+const PINS  = { manager:'1111', Agnes:'0501', Priya:'0101', Sowmiya:'0801', Nazaren:'0301' };
+const STAFF = ['Agnes','Priya','Sowmiya','Nazaren'];
+const AVATARS = { Agnes:'AG', Priya:'PR', Sowmiya:'SO', Nazaren:'NA' };
+const COLORS  = { Agnes:'#1a4f8a', Priya:'#2d6a4f', Sowmiya:'#8a4f00', Nazaren:'#6b3fa0' };
+
+// ── SESSION: which tabs are unlocked this session ──
+const unlocked = new Set(); // start locked every time page opens
+
+// ── DATA ──
+let tasks      = [];
+let pendingIds = new Set();
+let deletedIds = new Set();
+let isSaving   = false;
+let activeTab  = 'manager';
+
+// ── PIN STATE ──
+let pinTarget  = '';
+let pinEntry   = '';
+
+// ── Request tab — show PIN if not unlocked ──
+// On first page load, no tab is unlocked. Clicking any tab asks for PIN.
+// Once unlocked in a session, that tab stays open without re-entering PIN.
+function requestTab(name) {
+  if (unlocked.has(name)) {
+    openTab(name);
+  } else {
+    showPin(name);
+  }
+}
+
+// ── Show PIN overlay ──
+function showPin(name) {
+  pinTarget = name;
+  pinEntry  = '';
+  const color = name === 'manager' ? 'var(--accent)' : (COLORS[name]||'var(--accent)');
+  const initl = name === 'manager' ? '👔' : (AVATARS[name]||name[0].toUpperCase());
+  document.getElementById('pinAvatar').style.background = name==='manager'?'var(--accent)':COLORS[name];
+  document.getElementById('pinAvatar').textContent = initl;
+  document.getElementById('pinTitle').textContent  = name === 'manager' ? 'Manager' : name;
+  document.getElementById('pinError').textContent  = '';
+  updatePinDots(false);
+  document.getElementById('pinOverlay').style.display = 'flex';
+}
+
+function pinKey(digit) {
+  if (pinEntry.length >= 4) return;
+  pinEntry += digit;
+  updatePinDots(false);
+  if (pinEntry.length === 4) {
+    setTimeout(checkPin, 120);
+  }
+}
+
+function pinDel() {
+  pinEntry = pinEntry.slice(0,-1);
+  updatePinDots(false);
+  document.getElementById('pinError').textContent = '';
+}
+
+function updatePinDots(isError) {
+  for (let i=0;i<4;i++) {
+    const d = document.getElementById('pd'+i);
+    d.className = 'pin-dot';
+    if (isError) d.classList.add('error');
+    else if (i < pinEntry.length) d.classList.add('filled');
+  }
+}
+
+function checkPin() {
+  if (pinEntry === PINS[pinTarget]) {
+    unlocked.add(pinTarget);
+    document.getElementById('pinOverlay').style.display = 'none';
+    // remove lock icon from tab
+    const lockEl = document.querySelector(`#tab-${pinTarget} .lock-icon`);
+    if (lockEl) lockEl.style.display = 'none';
+    openTab(pinTarget);
+  } else {
+    updatePinDots(true);
+    document.getElementById('pinError').textContent = 'Incorrect PIN. Try again.';
+    setTimeout(()=>{
+      pinEntry = '';
+      updatePinDots(false);
+      document.getElementById('pinError').textContent = '';
+    }, 900);
+  }
+}
+
+function pinCancel() {
+  document.getElementById('pinOverlay').style.display = 'none';
+  pinEntry = '';
+}
+
+// Allow keyboard PIN entry
+document.addEventListener('keydown', e => {
+  if (document.getElementById('pinOverlay').style.display !== 'flex') return;
+  if (e.key >= '0' && e.key <= '9') pinKey(e.key);
+  else if (e.key === 'Backspace') pinDel();
+});
+
+// ── Open tab (after unlock) ──
+function openTab(name) {
+  activeTab = name;
+  document.querySelectorAll('.panel').forEach(p=>p.classList.remove('active'));
+  document.querySelectorAll('.tab-nav-btn').forEach(b=>b.classList.remove('active'));
+  document.getElementById('panel-'+name).classList.add('active');
+  document.getElementById('tab-'+name).classList.add('active');
+}
+
+// ── Data helpers ──
+function normalise(r) {
+  return { id:r.id||'', title:r.title||'', staff:r.staff||'', priority:r.priority||'Medium',
+    due:r.due||'', cat:r.cat||'', desc:r.desc||'', status:r.status||'Pending',
+    remark:r.remark||'', updatedAt:r.updatedAt||'', updatedBy:r.updatedBy||'', createdAt:r.createdAt||'' };
+}
+
+function mergeTasks(rows) {
+  const map = {};
+  rows.forEach(r=>{ if(r.id) map[r.id]=r; });
+  tasks = tasks.map(t=>{
+    if (deletedIds.has(t.id)) return null;
+    if (map[t.id]) { pendingIds.delete(t.id); return normalise(map[t.id]); }
+    return t;
+  }).filter(Boolean);
+  rows.forEach(r=>{
+    if (!r.id||deletedIds.has(r.id)) return;
+    if (!tasks.find(t=>t.id===r.id)) tasks.push(normalise(r));
+  });
+  tasks.sort((a,b)=>(b.createdAt||'').localeCompare(a.createdAt||''));
+}
+
+async function fetchTasks(showLoader) {
+  if (isSaving) return;
+  if (showLoader) document.getElementById('loadingOverlay').style.display='flex';
+  try {
+    const res = await fetch(API+'?limit=500&_='+Date.now());
+    if (!res.ok) throw new Error();
+    const data = await res.json();
+    mergeTasks((Array.isArray(data)?data:[]).filter(r=>r.id&&r.id!=='id'));
+    setConn(true);
+    const now = new Date();
+    document.getElementById('lastSync').textContent =
+      'Synced '+now.toLocaleTimeString('en-IN',{hour:'2-digit',minute:'2-digit',hour12:true});
+  } catch(e) { setConn(false); }
+  document.getElementById('loadingOverlay').style.display='none';
+  renderAll();
+}
+
+async function addTask() {
+  const title    = document.getElementById('m-title').value.trim();
+  const staff    = document.getElementById('m-staff').value;
+  const priority = document.getElementById('m-priority').value;
+  const due      = document.getElementById('m-due').value;
+  const desc     = document.getElementById('m-desc').value.trim();
+  const cat      = document.getElementById('m-cat').value.trim();
+  if (!title) { showToast('⚠️ Please enter a task title.'); return; }
+  if (!staff) { showToast('⚠️ Please select a staff member.'); return; }
+
+  const btn = document.getElementById('assignBtn');
+  btn.disabled=true; btn.textContent='⏳ Saving…';
+  isSaving=true;
+
+  const newTask = { id:'T'+Date.now(), title, staff, priority, due, cat, desc,
+    status:'Pending', remark:'', updatedAt:'', updatedBy:'', createdAt:new Date().toISOString() };
+
+  tasks.unshift(newTask);
+  pendingIds.add(newTask.id);
+  renderAll();
+  ['m-title','m-desc','m-due','m-cat'].forEach(id=>document.getElementById(id).value='');
+  document.getElementById('m-staff').value='';
+  document.getElementById('m-priority').value='Medium';
+
+  try {
+    const res = await fetch(API,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({data:[newTask]})});
+    if (!res.ok) throw new Error();
+    pendingIds.delete(newTask.id);
+    showToast('✅ Task assigned to '+staff+'!');
+  } catch(e) { showToast('❌ Error saving. Task shown locally.'); }
+  btn.disabled=false; btn.innerHTML='📤 Assign Work';
+  isSaving=false; renderAll();
+}
+
+async function changeStatus(id,val) {
+  const t=tasks.find(x=>x.id===id);
+  if(t){t.status=val;renderAll();}
+  try {
+    await fetch(API+'/id/'+id,{method:'PATCH',headers:{'Content-Type':'application/json'},body:JSON.stringify({data:{status:val}})});
+    showToast('Status updated!');
+  } catch(e){showToast('❌ Error updating.');}
+}
+
+async function deleteTask(id) {
+  if (!confirm('Delete this task permanently?')) return;
+  deletedIds.add(id); tasks=tasks.filter(t=>t.id!==id); renderAll();
+  try { await fetch(API+'/id/'+id,{method:'DELETE'}); showToast('🗑 Task deleted.'); }
+  catch(e){showToast('❌ Error deleting.');}
+}
+
+async function staffUpdate(id,staffName) {
+  const status=document.getElementById('ss-'+id).value;
+  const remark=document.getElementById('sr-'+id).value.trim();
+  const now=new Date();
+  const updatedAt=now.toLocaleTimeString('en-IN',{hour:'2-digit',minute:'2-digit',hour12:true})+' · '+now.toLocaleDateString('en-IN',{day:'numeric',month:'short'});
+  const btn=document.querySelector(`[data-savebtn="${id}"]`);
+  if(btn){btn.disabled=true;btn.textContent='⏳ Saving…';}
+  isSaving=true;
+  const t=tasks.find(x=>x.id===id);
+  if(t){t.status=status;t.remark=remark;t.updatedAt=updatedAt;t.updatedBy=staffName;}
+  try {
+    const res=await fetch(API+'/id/'+id,{method:'PATCH',headers:{'Content-Type':'application/json'},body:JSON.stringify({data:{status,remark,updatedAt,updatedBy:staffName}})});
+    if(!res.ok) throw new Error();
+    showToast('✅ Updated successfully!');
+    renderAll();
+  } catch(e){showToast('❌ Error saving. Please try again.');}
+  if(btn){btn.disabled=false;btn.innerHTML='💾 Save';}
+  isSaving=false;
+}
+
+// ── Render ──
+function renderAll() {
+  renderManager();
+  STAFF.forEach(n=>renderStaff(n));
+  updateTabCounts();
+}
+
+function updateTabCounts() {
+  STAFF.forEach(name=>{
+    const open=tasks.filter(t=>t.staff.toLowerCase()===name.toLowerCase()&&t.status!=='Done').length;
+    const el=document.getElementById('count-'+name);
+    if(el) el.textContent=open;
+  });
+}
+
+const PRIO={High:0,Medium:1,Low:2};
+function renderManager() {
+  const fs=document.getElementById('f-status').value;
+  const fst=document.getElementById('f-staff').value;
+  const fp=document.getElementById('f-priority').value;
+  const fq=(document.getElementById('f-search').value||'').toLowerCase();
+  const sort=document.getElementById('f-sort').value;
+  let list=tasks.filter(t=>{
+    if(fs&&t.status!==fs) return false;
+    if(fst&&t.staff!==fst) return false;
+    if(fp&&t.priority!==fp) return false;
+    if(fq&&!t.title.toLowerCase().includes(fq)) return false;
+    return true;
+  });
+  if(sort==='due') list.sort((a,b)=>(a.due||'9999')<(b.due||'9999')?-1:1);
+  else if(sort==='priority') list.sort((a,b)=>(PRIO[a.priority]||1)-(PRIO[b.priority]||1));
+  document.getElementById('st-total').textContent=tasks.length;
+  document.getElementById('st-pending').textContent=tasks.filter(t=>t.status==='Pending').length;
+  document.getElementById('st-inprog').textContent=tasks.filter(t=>t.status==='In Progress').length;
+  document.getElementById('st-done').textContent=tasks.filter(t=>t.status==='Done').length;
+  document.getElementById('recordCount').textContent=list.length+' task'+(list.length!==1?'s':'');
+  const el=document.getElementById('managerList');
+  if(!list.length){el.innerHTML=`<div class="empty-state"><div class="empty-icon">📭</div><p>No tasks found</p></div>`;return;}
+  el.innerHTML=list.map(t=>{
+    const ip=pendingIds.has(t.id);
+    const color=COLORS[t.staff]||'var(--accent)';
+    return `<div class="task-card priority-${(t.priority||'medium').toLowerCase()}${ip?' syncing':''}">
+      <div class="task-top"><div class="task-title-text">${esc(t.title)}</div>
+        <div class="badges">${statusBadge(t.status,ip)}${priorityBadge(t.priority)}</div></div>
+      <div class="task-meta">
+        <div class="meta-chip"><div class="avatar" style="background:${color}">${AVATARS[t.staff]||initials(t.staff)}</div>${esc(t.staff)}</div>
+        ${t.cat?`<div class="meta-chip">🏷 ${esc(t.cat)}</div>`:''}
+        ${t.due?`<div class="meta-chip ${isOverdue(t.due,t.status)?'overdue-chip':''}">📅 ${isOverdue(t.due,t.status)?'Overdue · ':''}${fmtDue(t.due)}</div>`:''}
+      </div>
+      ${t.desc?`<div class="task-desc">${esc(t.desc)}</div>`:''}
+      ${t.remark?`<div class="remark-box"><div class="remark-label">💬 ${esc(t.updatedBy)||'Staff'} remark${t.updatedAt?' · '+t.updatedAt:''}</div>${esc(t.remark)}</div>`:''}
+      <div class="task-bottom">
+        <select class="btn btn-sm" style="padding:4px 8px" ${ip?'disabled':''} onchange="changeStatus('${t.id}',this.value)">
+          ${['Pending','In Progress','Done','Blocked'].map(s=>`<option${t.status===s?' selected':''}>${s}</option>`).join('')}
+        </select>
+        <button class="btn btn-sm btn-danger" ${ip?'disabled':''} onclick="deleteTask('${t.id}')">🗑 Delete</button>
+      </div></div>`;
+  }).join('');
+}
+
+function renderStaff(name) {
+  const my=tasks.filter(t=>t.staff.toLowerCase()===name.toLowerCase());
+  const color=COLORS[name]||'var(--accent)';
+  const initl=AVATARS[name]||initials(name);
+  const wb=document.getElementById('staffwelcome-'+name);
+  if(wb) wb.innerHTML=`
+    <div class="staff-welcome">
+      <div class="staff-welcome-left">
+        <div class="staff-big-avatar" style="background:${color}">${initl}</div>
+        <div><div class="staff-welcome-name">Hello, ${esc(name)} 👋</div>
+          <div class="staff-welcome-sub">Here are your assigned tasks. Update status &amp; remarks below.</div></div>
+      </div>
+      <div class="staff-stats">
+        <div class="staff-stat"><div class="staff-stat-num">${my.length}</div><div class="staff-stat-lbl">Total</div></div>
+        <div class="staff-stat"><div class="staff-stat-num" style="color:var(--amber)">${my.filter(t=>t.status==='Pending').length}</div><div class="staff-stat-lbl">Pending</div></div>
+        <div class="staff-stat"><div class="staff-stat-num" style="color:var(--blue)">${my.filter(t=>t.status==='In Progress').length}</div><div class="staff-stat-lbl">In Progress</div></div>
+        <div class="staff-stat"><div class="staff-stat-num" style="color:var(--green)">${my.filter(t=>t.status==='Done').length}</div><div class="staff-stat-lbl">Done</div></div>
+      </div>
+    </div>`;
+  const el=document.getElementById('staffList-'+name);
+  if(!el) return;
+  if(!my.length){el.innerHTML=`<div class="empty-state"><div class="empty-icon">✅</div><p>No tasks assigned yet. Check back later!</p></div>`;return;}
+  el.innerHTML=my.map(t=>`
+    <div class="task-card priority-${(t.priority||'medium').toLowerCase()}">
+      <div class="task-top"><div class="task-title-text">${esc(t.title)}</div>
+        <div class="badges">${statusBadge(t.status)}${priorityBadge(t.priority)}</div></div>
+      <div class="task-meta">
+        ${t.cat?`<div class="meta-chip">🏷 ${esc(t.cat)}</div>`:''}
+        ${t.due?`<div class="meta-chip ${isOverdue(t.due,t.status)?'overdue-chip':''}">📅 ${isOverdue(t.due,t.status)?'Overdue · ':''}${fmtDue(t.due)}</div>`:''}
+      </div>
+      ${t.desc?`<div class="task-desc">${esc(t.desc)}</div>`:''}
+      ${t.remark?`<div class="remark-box"><div class="remark-label">💬 Your last remark${t.updatedAt?' · '+t.updatedAt:''}</div>${esc(t.remark)}</div>`:''}
+      <div class="update-form">
+        <div style="font-size:12px;font-weight:600;color:var(--text2);margin-bottom:8px;text-transform:uppercase;letter-spacing:.05em">✏️ Update status &amp; remarks</div>
+        <div class="update-row">
+          <div class="form-group" style="flex:0 0 160px"><label>Status</label>
+            <select id="ss-${t.id}">
+              ${['Pending','In Progress','Done','Blocked'].map(s=>`<option${t.status===s?' selected':''}>${s}</option>`).join('')}
+            </select></div>
+          <div class="form-group"><label>Remarks / Update</label>
+            <input type="text" id="sr-${t.id}" value="${esc(t.remark)}" placeholder="Add your update…"></div>
+          <button class="btn btn-primary btn-sm" style="flex-shrink:0;margin-bottom:1px"
+            data-savebtn="${t.id}" onclick="staffUpdate('${t.id}','${esc(name)}')">💾 Save</button>
+        </div>
+      </div>
+    </div>`).join('');
+}
+
+// ── Helpers ──
+function setConn(ok){
+  document.getElementById('connDot').className='conn-dot '+(ok?'live':'error');
+  document.getElementById('connText').textContent=ok?'Synced':'Offline';
+}
+function statusBadge(s,pending){
+  if(pending) return `<span class="badge b-syncing">⏳ Saving…</span>`;
+  const m={'Pending':'b-pending','In Progress':'b-inprog','Done':'b-done','Blocked':'b-blocked'};
+  return `<span class="badge ${m[s]||'b-pending'}">${s||'Pending'}</span>`;
+}
+function priorityBadge(p){
+  const m={'High':'b-high','Medium':'b-medium','Low':'b-low'};
+  return `<span class="badge ${m[p]||'b-medium'}">${p||'Medium'}</span>`;
+}
+function initials(n){return (n||'?').split(' ').map(w=>w[0]).join('').toUpperCase().slice(0,2);}
+function fmtDue(d){
+  if(!d) return '';
+  return new Date(d+'T00:00:00').toLocaleDateString('en-IN',{day:'numeric',month:'short',year:'numeric'});
+}
+function isOverdue(d,s){
+  if(!d||s==='Done') return false;
+  return new Date(d+'T00:00:00')<new Date(new Date().toDateString());
+}
+function esc(s){return (s||'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');}
+function showToast(msg){
+  const t=document.getElementById('toast');
+  t.textContent=msg; t.classList.add('show');
+  setTimeout(()=>t.classList.remove('show'),3000);
+}
+
+// ── Boot ──
+// ── Boot ──
+// Show all tabs freely. No panel opens until user clicks their tab and enters PIN.
+fetchTasks(true);
+setInterval(()=>fetchTasks(false),60000);
+</script>
+</body>
+</html>
